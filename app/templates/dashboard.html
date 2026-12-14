@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseWatch</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Sign in / sign up -->
+  <section id="auth-view" class="auth panel hidden">
+    <div class="brand" style="margin-bottom:16px"><span class="pulse"></span>PulseWatch</div>
+    <div class="tabs">
+      <button type="button" data-mode="login" class="active">Sign in</button>
+      <button type="button" data-mode="register">Create account</button>
+    </div>
+    <form id="auth-form">
+      <label>Email <input name="email" type="email" required autocomplete="email"></label>
+      <label>Password <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password"></label>
+      <button class="primary" type="submit" style="width:100%">Sign in</button>
+      <div class="error" id="auth-error"></div>
+    </form>
+  </section>
+
+  <!-- App -->
+  <section id="app-view" class="hidden">
+    <header class="top">
+      <div class="brand"><span class="pulse"></span>PulseWatch</div>
+      <div class="actions">
+        <a id="status-link" href="#" target="_blank">Public status page ↗</a>
+        <span class="muted small" id="me-email"></span>
+        <button type="button" id="logout">Sign out</button>
+      </div>
+    </header>
+
+    <!-- Monitor list -->
+    <div id="list-view">
+      <div class="panel">
+        <h2>Monitors</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Status</th><th>Uptime 24h</th><th class="hide-sm">Latency</th><th class="hide-sm">Last check</th></tr></thead>
+          <tbody id="monitor-rows"></tbody>
+        </table>
+        <p class="muted small hidden" id="empty-hint">No monitors yet. Add your first one below.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Add monitor</h2>
+        <form id="monitor-form">
+          <div class="row">
+            <label>Name <input name="name" required maxlength="100" placeholder="Marketing site"></label>
+            <label style="flex:2 1 260px">URL <input name="url" type="url" required placeholder="https://example.com"></label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label>Method
+              <select name="method"><option>GET</option><option>HEAD</option><option>POST</option></select>
+            </label>
+            <label>Every
+              <select name="interval_seconds">
+                <option value="30">30 seconds</option><option value="60" selected>1 minute</option>
+                <option value="300">5 minutes</option><option value="900">15 minutes</option>
+              </select>
+            </label>
+            <label>Expected status <input name="expected_status_codes" value="200-299"></label>
+            <label>Must contain (optional) <input name="keyword" maxlength="200"></label>
+            <label>Alert after
+              <select name="failure_threshold">
+                <option value="1">1 failure</option><option value="2" selected>2 failures</option>
+                <option value="3">3 failures</option><option value="5">5 failures</option>
+              </select>
+            </label>
+            <button class="primary" type="submit">Add</button>
+          </div>
+          <div class="error" id="monitor-error"></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Alert channels</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Type</th><th>Target</th><th></th></tr></thead>
+          <tbody id="channel-rows"></tbody>
+        </table>
+        <form id="channel-form" style="margin-top:14px">
+          <div class="row">
+            <label>Name <input name="name" required maxlength="100" placeholder="#ops channel"></label>
+            <label>Type
+              <select name="kind"><option value="slack">Slack webhook</option><option value="webhook">Generic webhook (JSON)</option></select>
+            </label>
+            <label style="flex:2 1 260px">Webhook URL <input name="target_url" type="url" required></label>
+            <button type="submit">Add channel</button>
+          </div>
+          <div class="error" id="channel-error"></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Status page</h2>
+        <form id="page-form">
+          <div class="row">
+            <label>Title <input name="title" maxlength="120"></label>
+            <label>Address <input name="slug" pattern="[a-z0-9][a-z0-9-]{1,62}[a-z0-9]"></label>
+            <button type="submit">Save</button>
+          </div>
+          <div class="error" id="page-error"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Monitor detail -->
+    <div id="detail-view" class="hidden">
+      <p><a href="#" id="back">← All monitors</a></p>
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:12px">
+          <div>
+            <h2 id="d-name" style="margin-bottom:4px"></h2>
+            <div class="muted small" id="d-url"></div>
+          </div>
+          <div class="actions">
+            <button type="button" id="d-check">Check now</button>
+            <button type="button" id="d-pause"></button>
+            <button type="button" class="danger" id="d-delete">Delete</button>
+          </div>
+        </div>
+        <div class="stats" style="margin-top:16px">
+          <div class="stat"><span class="muted small">Status</span><b id="d-status"></b></div>
+          <div class="stat"><span class="muted small">Uptime 24h</span><b id="d-up24"></b></div>
+          <div class="stat"><span class="muted small">Uptime 30d</span><b id="d-up30"></b></div>
+          <div class="stat"><span class="muted small">Avg latency 24h</span><b id="d-lat"></b></div>
+        </div>
+        <div class="bars" id="d-bars"></div>
+        <div class="muted small" style="display:flex; justify-content:space-between"><span>30 days ago</span><span>Today</span></div>
+      </div>
+      <div class="panel">
+        <h2>Incidents</h2>
+        <table>
+          <thead><tr><th>Started</th><th>Duration</th><th>Cause</th></tr></thead>
+          <tbody id="d-incidents"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>Recent checks</h2>
+        <table>
+          <thead><tr><th>Time</th><th>Result</th><th>HTTP</th><th>Latency</th><th>Error</th></tr></thead>
+          <tbody id="d-checks"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
